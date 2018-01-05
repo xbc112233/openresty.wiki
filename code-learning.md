@@ -1,0 +1,63 @@
+## 1  支持resueport后的代码逻辑
+### 1.1 "ngx\_event\_process\_init函数里，如果标记了reuseport，则不会进入ngx\_get\_connection，free\_connection\_n变量永远是很大的值，所以后面再ngx\_event\_accept中，ngx\_accept\_disabled永远是可用的（0）"
+
+### 1.2 ngx\_clone\_listening 里面，如果当前是resueport模式，则按照监听的端口个数，依次复制socket fd
+
+	ngx_int_t
+	ngx_clone_listening(ngx_conf_t *cf, ngx_listening_t *ls)
+	{
+
+		#if (NGX_HAVE_REUSEPORT)
+	
+	    ngx_int_t         n;
+	    ngx_core_conf_t  *ccf;
+	    ngx_listening_t   ols;
+	
+	    if (!ls->reuseport) {
+	        return NGX_OK;
+	    }
+	
+	    ols = *ls;
+	
+	    ccf = (ngx_core_conf_t *) ngx_get_conf(cf->cycle->conf_ctx,
+	                                           ngx_core_module);
+	
+	    for (n = 1; n < ccf->worker_processes; n++) {
+	
+	        /* create a socket for each worker process */
+	
+	        ls = ngx_array_push(&cf->cycle->listening);
+	        if (ls == NULL) {
+	            return NGX_ERROR;
+	        }
+	
+	        *ls = ols;
+	        ls->worker = n;
+	    }
+		#endif
+	    return NGX_OK;
+	}
+
+##2. ngxin初始化http、rtmp套接字
+	根据配置的http和rtmp端口，创建好listen结构体信息，最后统一到ngx_open_listening_sockets里去去绑定，监听，这些都是在父进程里进行的
+
+##3. epoll初始化相关
+	nginx先按照读取的配置，初始化http和rtmp的监听端口套接字。在fork了worker进程以后，再初始化epoll模块，然后将已经监听起来的套接
+	字加入epoll全局句柄ep（每一个工作进程一个）。fork出子进程后，每个子进程都有一个全局的epoll句柄ep，所有事件都注册到这个ep上
+
+##4. 模块加载
+	1. 启动时候加载顺序应该是按照CORE_MODULES配置，生成到ngx_modules数组里依次加载，
+	2. main函数里面，先执行ngx_init_cycle，
+		listen所有模块的套接字，ngx_conf_handler里，执行ngx_command_t 里的set函数，
+		如ngx_http_block和ngx_rtmp_block，block函数里面有各个模块的postconfiguration；
+	3.	ngx_spawn_process里调用fork出worker进程的时候，
+	    ngx_worker_process_cycle（unix版本）里的
+	   	ngx_worker_process_init 调用每个模块的init_process，这个里面初始化epoll
+
+##5. 模块执行顺序
+    首先是nginx给lua发HTTP的connect和PLAY消息，走到notify模块，然后发RTMP流，走到rtmp_cmd模块
+
+
+
+
+​
