@@ -39,7 +39,8 @@
 	}
 
 ### 2. ngxin初始化http、rtmp套接字
-	根据配置的http和rtmp端口，创建好listen结构体信息，最后统一到ngx_open_listening_sockets里去去绑定，监听，这些都是在父进程里进行的
+	根据配置的http和rtmp端口，创建好listen结构体信息，最后统一到ngx_open_listening_sockets里去去绑定，
+      监听，这些都是在父进程里进行的
 
 ### 3. epoll初始化相关
 	nginx先按照读取的配置，初始化http和rtmp的监听端口套接字。在fork了worker进程以后，再初始化epoll模块，然后将已经监听起来的套接
