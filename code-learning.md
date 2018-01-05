@@ -47,17 +47,11 @@
 
 ### 4. 模块加载
 	1. 启动时候加载顺序应该是按照CORE_MODULES配置，生成到ngx_modules数组里依次加载，
-	2. main函数里面，先执行ngx_init_cycle，
-           listen所有模块的套接字，ngx_conf_handler里，执行ngx_command_t 里的set函数，
-	   如ngx_http_block和ngx_rtmp_block，block函数里面有各个模块的postconfiguration；
+	2. main函数里面，先执行ngx_init_cycle，listen所有模块的套接字，ngx_conf_handler里，执行ngx_command_t 里的set函数，
+       如ngx_http_block和ngx_rtmp_block，block函数里面有各个模块的postconfiguration；
 	3. ngx_spawn_process里调用fork出worker进程的时候，
 	   ngx_worker_process_cycle（unix版本）里的
 	   ngx_worker_process_init 调用每个模块的init_process，这个里面初始化epoll
 
 ### 5. 模块执行顺序
     首先是nginx给lua发HTTP的connect和PLAY消息，走到notify模块，然后发RTMP流，走到rtmp_cmd模块
-
-
-
-
-​
