@@ -56,3 +56,19 @@
 
 ### 5. 模块执行顺序
     首先是nginx给lua发HTTP的connect和PLAY消息，走到notify模块，然后发RTMP流，走到rtmp_cmd模块
+
+### 6. 关于ngx_buf_t结构体里的start,pos,last,end
+    最近定位了一个bug，代码模型如下：
+    初始化：
+    tctx->carg[4096];
+    tctx->barg.start = tctx->barg.pos = tctx->barg.last = tctx->carg;
+    tctx->barg.end = tctx->carg + sizeof(tctx->carg);
+    。。。。
+    barg是一个buf，把他和carg这一个char数组关联起来
+    使用：
+    tctx->barg.last = tctx->barg.pos;                //此处bug，没有把pos置回carg的首地址
+    tctx->barg.last = ngx_snprintf(tctx->barg.last, 
+        tctx->barg.end - tctx->barg.last, "Begin=%T", 
+        tctx->begin);
+    问题就在注释处，因为没有把pos置回carg的首地址，所以在netcall模块发包后，pos每次向前移动16字节（业务逻辑，定长的16），导致carg数
+    组不停的追加"Begin=XX"的16字节字符串，所以每次运行42分25秒左右，业务中断，因为每16字节的自加，把carg的4096个空间填满了
