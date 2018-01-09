@@ -39,7 +39,7 @@
 	}
 
 ### 2. ngxin初始化http、rtmp套接字
-	根据配置的http和rtmp端口，创建好listen结构体信息，最后统一到ngx_open_listening_sockets里去去绑定，
+	根据配置的http和rtmp端口，创建好listen结构体信息，最后统一到ngx_open_listening_sockets绑定，
       监听，这些都是在父进程里进行的
 
 ### 3. epoll初始化相关
@@ -73,6 +73,6 @@
     tctx->barg.last = ngx_snprintf(tctx->barg.last, 
         tctx->barg.end - tctx->barg.last, "Begin=%T", 
         tctx->begin);
-    问题就在注释处，因为没有把pos置回carg的首地址，所以在netcall模块发包后，pos每次向前移动16字节
-   （业务逻辑，定长的16），导致carg数组不停的追加"Begin=XX"的16字节字符串，所以每次运行42分25秒
-    左右，业务中断，因为每16字节的自加，把carg的4096个空间填满了
+    问题就在注释处，因为没有把pos置回carg的首地址，所以在netcall模块发包后，pos每次向前移动
+    16字节（业务逻辑，定长的16），导致carg数组不停的追加"Begin=XX"的16字节字符串，所以每次
+    运行42分25秒左右，业务中断，因为每16字节的自加，把carg的4096个空间填满了
