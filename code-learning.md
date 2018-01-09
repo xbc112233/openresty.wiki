@@ -43,13 +43,16 @@
       监听，这些都是在父进程里进行的
 
 ### 3. epoll初始化相关
-	nginx先按照读取的配置，初始化http和rtmp的监听端口套接字。在fork了worker进程以后，再初始化epoll模块，然后将已经监听起来的套接
-	字加入epoll全局句柄ep（每一个工作进程一个）。fork出子进程后，每个子进程都有一个全局的epoll句柄ep，所有事件都注册到这个ep上
+	nginx先按照读取的配置，初始化http和rtmp的监听端口套接字。在fork了worker进程以后，
+        再初始化epoll模块，然后将已经监听起来的套接字加入epoll全局句柄ep
+       （每一个工作进程一个）。fork出子进程后，每个子进程都有一个全局的epoll句柄ep，
+        所有事件都注册到这个ep上
 
 ### 4. 模块加载
 	1. 启动时候加载顺序应该是按照CORE_MODULES配置，生成到ngx_modules数组里依次加载，
-	2. main函数里面，先执行ngx_init_cycle，listen所有模块的套接字，ngx_conf_handler里，执行ngx_command_t 里的set函数，
-       如ngx_http_block和ngx_rtmp_block，block函数里面有各个模块的postconfiguration；
+	2. main函数里面，先执行ngx_init_cycle，listen所有模块的套接字，ngx_conf_handler里，
+           执行ngx_command_t 里的set函数， 如ngx_http_block和ngx_rtmp_block，block函数
+           里面有各个模块的postconfiguration；
 	3. ngx_spawn_process里调用fork出worker进程的时候，
 	   ngx_worker_process_cycle（unix版本）里的
 	   ngx_worker_process_init 调用每个模块的init_process，这个里面初始化epoll
@@ -70,5 +73,6 @@
     tctx->barg.last = ngx_snprintf(tctx->barg.last, 
         tctx->barg.end - tctx->barg.last, "Begin=%T", 
         tctx->begin);
-    问题就在注释处，因为没有把pos置回carg的首地址，所以在netcall模块发包后，pos每次向前移动16字节（业务逻辑，定长的16），导致carg数
-    组不停的追加"Begin=XX"的16字节字符串，所以每次运行42分25秒左右，业务中断，因为每16字节的自加，把carg的4096个空间填满了
+    问题就在注释处，因为没有把pos置回carg的首地址，所以在netcall模块发包后，pos每次向前移动16字节
+   （业务逻辑，定长的16），导致carg数组不停的追加"Begin=XX"的16字节字符串，所以每次运行42分25秒
+    左右，业务中断，因为每16字节的自加，把carg的4096个空间填满了
