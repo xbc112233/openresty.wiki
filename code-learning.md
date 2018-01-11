@@ -86,9 +86,9 @@
          在ngx_http_block函数里，把要监听的端口socket创建好，每个创建好的句柄放到
           ngx_listening_t *ls里，注册回调函数ngx_http_init_connection，
 代码如下：
-static ngx_listening_t *
-ngx_http_add_listening(ngx_conf_t *cf, ngx_http_conf_addr_t *addr)
-{
+      static ngx_listening_t *
+      ngx_http_add_listening(ngx_conf_t *cf, ngx_http_conf_addr_t *addr)
+     {
     ngx_listening_t           *ls;
     ngx_http_core_loc_conf_t  *clcf;
     ngx_http_core_srv_conf_t  *cscf;
@@ -103,8 +103,8 @@ ngx_http_add_listening(ngx_conf_t *cf, ngx_http_conf_addr_t *addr)
     ls->addr_ntop = 1;
 
     ls->handler = ngx_http_init_connection;//此处注册回调给ls
-。。。
-}
+    。。。
+    }
     
     （2） nginx启动后，fork出N个worker进程，每个进程会初始化epoll，调用
           ngx_event_process_init，把每个监听的socket注册上accept回调ngx_event_accept
@@ -148,16 +148,17 @@ ngx_http_add_listening(ngx_conf_t *cf, ngx_http_conf_addr_t *addr)
     do {
         socklen = sizeof(ngx_sockaddr_t);
 
-#if (NGX_HAVE_ACCEPT4)
+      #if (NGX_HAVE_ACCEPT4)
         if (use_accept4) {
             s = accept4(lc->fd, &sa.sockaddr, &socklen, SOCK_NONBLOCK);
         } else {
             s = accept(lc->fd, &sa.sockaddr, &socklen);
         }
-#else
+         #else
         s = accept(lc->fd, &sa.sockaddr, &socklen);
-#endif
-。。。。
+     #endif
+     。。。。
         ls->handler(c);//调用到ngx_http_init_connection
-}
-          
+    }
+       
+    RTMP模块道理也一样的，ngx_rtmp_add_listening里注册ngx_rtmp_init_connection
