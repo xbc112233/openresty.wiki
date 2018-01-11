@@ -85,6 +85,7 @@
 （1） 首先，父进程会读取配置，当读到http时，调用ngx_http_commands的ngx_http_block，
  在ngx_http_block函数里，把要监听的端口socket创建好，每个创建好的句柄放到ngx_listening_t *ls里，注册回调函数ngx_http_init_connection，
 代码如下：
+      
       static ngx_listening_t *
       ngx_http_add_listening(ngx_conf_t *cf, ngx_http_conf_addr_t *addr)
      {
@@ -108,6 +109,7 @@
 2） nginx启动后，fork出N个worker进程，每个进程会初始化epoll，调用
 ngx_event_process_init，把每个监听的socket注册上accept回调ngx_event_accept
 代码：
+
      for (i = 0; i < cycle->listening.nelts; i++) {
     #if (NGX_HAVE_REUSEPORT)
         //如果开启reuseport，则只有本worker的ls才往后走（每个ls在clone里都有N个worker）
