@@ -76,7 +76,85 @@
     问题就在注释处，因为没有把pos置回carg的首地址，所以在netcall模块发包后，pos每次向前移动
     16字节（业务逻辑，定长的16），导致carg数组不停的追加"Begin=XX"的16字节字符串，所以每次
     运行42分25秒左右，业务中断，因为每16字节的自加，把carg的4096个空间填满了
+     >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
     ps：buf结构体里面,start和end应该是不变的，表示这个buf的定长大小，但pos和last是动态的，
     比如openresty里，每次到发送模块的时候，pos会往前递增发送的大小n，而业务层每次填包n字节，
     会让last往后移动n
     
+### 7.一个连接从创建到进入http模块的逻辑
+    （1） 首先，父进程会读取配置，当读到http时，调用ngx_http_commands的ngx_http_block，
+         在ngx_http_block函数里，把要监听的端口socket创建好，每个创建好的句柄放到
+          ngx_listening_t *ls里，注册回调函数ngx_http_init_connection，
+代码如下：
+static ngx_listening_t *
+ngx_http_add_listening(ngx_conf_t *cf, ngx_http_conf_addr_t *addr)
+{
+    ngx_listening_t           *ls;
+    ngx_http_core_loc_conf_t  *clcf;
+    ngx_http_core_srv_conf_t  *cscf;
+
+    //ls是每个要监听的端口的句柄，如80等
+    ls = ngx_create_listening(cf, &addr->opt.sockaddr.sockaddr,
+                              addr->opt.socklen);
+    if (ls == NULL) {
+        return NULL;
+    }
+
+    ls->addr_ntop = 1;
+
+    ls->handler = ngx_http_init_connection;//此处注册回调给ls
+。。。
+}
+    （2） nginx启动后，fork出N个worker进程，每个进程会初始化epoll，调用
+ngx_event_process_init，把每个监听的socket注册上accept回调ngx_event_accept
+代码：
+ for (i = 0; i < cycle->listening.nelts; i++) {
+#if (NGX_HAVE_REUSEPORT)
+        //如果开启reuseport，则只有本worker的ls才往后走（每个ls在clone里都有N个worker）
+        if (ls[i].reuseport && ls[i].worker != ngx_worker) {
+            continue;
+        }
+#endif
+。。。
+    do {
+        i--;
+
+        c[i].data = next;
+        c[i].read = &cycle->read_events[i];
+        c[i].write = &cycle->write_events[i];
+        c[i].fd = (ngx_socket_t) -1;
+
+        next = &c[i];
+    } while (i);
+      rev->handler = (c->type == SOCK_STREAM) ? ngx_event_accept
+                                              : ngx_event_recvmsg;
+。。。
+}
+    （3）当accept触发后，进入ngx_event_accept，从epoll的data指针获取ls：
+void
+ngx_event_accept(ngx_event_t *ev)
+{
+。。。。。。。
+    lc = ev->data;
+    ls = lc->listening;
+    ev->ready = 0;
+
+    ngx_log_debug2(NGX_LOG_DEBUG_EVENT, ev->log, 0,
+                   "accept on %V, ready: %d", &ls->addr_text, ev->available);
+
+    do {
+        socklen = sizeof(ngx_sockaddr_t);
+
+#if (NGX_HAVE_ACCEPT4)
+        if (use_accept4) {
+            s = accept4(lc->fd, &sa.sockaddr, &socklen, SOCK_NONBLOCK);
+        } else {
+            s = accept(lc->fd, &sa.sockaddr, &socklen);
+        }
+#else
+        s = accept(lc->fd, &sa.sockaddr, &socklen);
+#endif
+。。。。
+        ls->handler(c);//调用到ngx_http_init_connection
+}
+          
