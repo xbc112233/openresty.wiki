@@ -105,9 +105,9 @@
     。。。
     }
     
-    （2） nginx启动后，fork出N个worker进程，每个进程会初始化epoll，调用
-          ngx_event_process_init，把每个监听的socket注册上accept回调ngx_event_accept
-         代码：
+2） nginx启动后，fork出N个worker进程，每个进程会初始化epoll，调用
+ngx_event_process_init，把每个监听的socket注册上accept回调ngx_event_accept
+代码：
      for (i = 0; i < cycle->listening.nelts; i++) {
     #if (NGX_HAVE_REUSEPORT)
         //如果开启reuseport，则只有本worker的ls才往后走（每个ls在clone里都有N个worker）
@@ -131,7 +131,7 @@
         。。。
     }
 
-    （3）当accept触发后，进入ngx_event_accept，从epoll的data指针获取ls：
+（3）当accept触发后，进入ngx_event_accept，从epoll的data指针获取ls：
 
      void
       ngx_event_accept(ngx_event_t *ev)
@@ -160,4 +160,4 @@
         ls->handler(c);//调用到ngx_http_init_connection
     }
        
-    RTMP模块道理也一样的，ngx_rtmp_add_listening里注册ngx_rtmp_init_connection
+ RTMP模块道理也一样的，ngx_rtmp_add_listening里注册ngx_rtmp_init_connection
