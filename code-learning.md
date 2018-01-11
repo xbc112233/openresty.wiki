@@ -82,9 +82,8 @@
     会让last往后移动n
     
 ### 7.一个连接从创建到进入http模块的逻辑
-    （1） 首先，父进程会读取配置，当读到http时，调用ngx_http_commands的ngx_http_block，
-         在ngx_http_block函数里，把要监听的端口socket创建好，每个创建好的句柄放到
-          ngx_listening_t *ls里，注册回调函数ngx_http_init_connection，
+（1） 首先，父进程会读取配置，当读到http时，调用ngx_http_commands的ngx_http_block，
+ 在ngx_http_block函数里，把要监听的端口socket创建好，每个创建好的句柄放到ngx_listening_t *ls里，注册回调函数ngx_http_init_connection，
 代码如下：
       static ngx_listening_t *
       ngx_http_add_listening(ngx_conf_t *cf, ngx_http_conf_addr_t *addr)
