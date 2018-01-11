@@ -105,17 +105,18 @@ ngx_http_add_listening(ngx_conf_t *cf, ngx_http_conf_addr_t *addr)
     ls->handler = ngx_http_init_connection;//此处注册回调给ls
 。。。
 }
+    
     （2） nginx启动后，fork出N个worker进程，每个进程会初始化epoll，调用
-ngx_event_process_init，把每个监听的socket注册上accept回调ngx_event_accept
-代码：
- for (i = 0; i < cycle->listening.nelts; i++) {
-#if (NGX_HAVE_REUSEPORT)
+          ngx_event_process_init，把每个监听的socket注册上accept回调ngx_event_accept
+         代码：
+     for (i = 0; i < cycle->listening.nelts; i++) {
+    #if (NGX_HAVE_REUSEPORT)
         //如果开启reuseport，则只有本worker的ls才往后走（每个ls在clone里都有N个worker）
         if (ls[i].reuseport && ls[i].worker != ngx_worker) {
             continue;
         }
-#endif
-。。。
+      #endif
+      。。。
     do {
         i--;
 
@@ -128,13 +129,15 @@ ngx_event_process_init，把每个监听的socket注册上accept回调ngx_event_
     } while (i);
       rev->handler = (c->type == SOCK_STREAM) ? ngx_event_accept
                                               : ngx_event_recvmsg;
-。。。
-}
+        。。。
+    }
+
     （3）当accept触发后，进入ngx_event_accept，从epoll的data指针获取ls：
-void
-ngx_event_accept(ngx_event_t *ev)
-{
-。。。。。。。
+
+     void
+      ngx_event_accept(ngx_event_t *ev)
+     {
+     。。。。。。。
     lc = ev->data;
     ls = lc->listening;
     ev->ready = 0;
