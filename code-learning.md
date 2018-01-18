@@ -1,6 +1,19 @@
 ### 1 支持resueport后的代码逻辑
-#### 1.1 "ngx\_event\_process\_init函数里，如果标记了reuseport，则大部分情况（只有当是本worker的句柄时例外）不会进入ngx\_get\_connection，free\_connection\_n变量永远是很大的值，所以后面再ngx\_event\_accept中，ngx\_accept\_disabled永远是可用的（0）"
-
+#### 1.1 ngx_event_process_init里面，如果如果开了reuseport，就直接走ngx_add_event把listenfd加入epoll监听了；传统的ngx_use_accept_mutex锁，是在ngx_process_events_and_timers里抢到锁以后再由这个worker加epoll
+         
+        //传统的ngx_use_accept_mutex锁，是在ngx_process_events_and_timers里抢到锁以后再由这个worker加epoll
+        if (ngx_use_accept_mutex
+           #if (NGX_HAVE_REUSEPORT)
+            && !ls[i].reuseport
+              #endif
+           )
+        {
+            continue;
+        }
+        //如果开了reuseport，就直接走ngx_add_event把listenfd加入epoll监听了
+        if (ngx_add_event(rev, NGX_READ_EVENT, 0) == NGX_ERROR) {
+            return NGX_ERROR;
+        }
 #### 1.2 ngx\_clone\_listening 里面，如果当前是resueport模式，则按照监听的端口和worker进程数量，依次复制socket fd
 
 	ngx_int_t
