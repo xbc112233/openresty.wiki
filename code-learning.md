@@ -1,16 +1,18 @@
 ### 1 支持resueport后的代码逻辑
-#### 1.1 ngx_event_process_init里面，如果如果开了reuseport，就直接走ngx_add_event把listenfd加入epoll监听了；传统的ngx_use_accept_mutex锁，是在ngx_process_events_and_timers里抢到锁以后再由这个worker加epoll
-         
-        //传统的ngx_use_accept_mutex锁，是在ngx_process_events_and_timers里抢到锁以后再由这个worker加epoll
+#### 1.1 ngx_event_process_init是在worker进程fork出来以后，走到的epoll初始化，这里面有几个地方比较关键，代码：
+	/*
+	1. 如果不用ngx_use_accept_mutex锁、或者开了reuseport，则直接ngx_add_event，去触发accept
+	2. 如果不在这里ngx_add_event，则到ngx_process_events_and_timers去抢锁，谁抢到谁去accept
+	*/
         if (ngx_use_accept_mutex
-           #if (NGX_HAVE_REUSEPORT)
+		#if (NGX_HAVE_REUSEPORT)
             && !ls[i].reuseport
-              #endif
+		#endif
            )
         {
             continue;
         }
-        //如果开了reuseport，就直接走ngx_add_event把listenfd加入epoll监听了
+
         if (ngx_add_event(rev, NGX_READ_EVENT, 0) == NGX_ERROR) {
             return NGX_ERROR;
         }
