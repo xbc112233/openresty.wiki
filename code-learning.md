@@ -185,3 +185,42 @@ ngx_event_process_init，把每个监听的socket注册上accept回调ngx_event_
 虽然按道理，四个报文都发送完毕，我们可以直接进入CLOSE状态了，但是我们必须假象网络是不可靠的，有可以最后一个ACK丢失。所以TIME_WAIT状态就是用来重发可能丢失的ACK报文。
 
 2) 如果上次链接server发的fin报文客户端没有收到，有可能在客户端当前端口复用后再收到这个fin报文，导致连接关闭。为了解决这个问题，一个是在timewait状态端口不能拉起，既不用reuseaddr；还有一个是内核教研新连接的syn的seq，如果大于上一个连接的fin的seq，则丢弃fin
+
+### 9. recv返回值
+
+    n = c->recv(c, b->last, size);
+    //EAGAIN，加入定时器重新接受
+    if (n == NGX_AGAIN) {
+
+        if (!rev->timer_set) {
+            ngx_add_timer(rev, c->listening->post_accept_timeout);
+            ngx_reusable_connection(c, 1);
+        }
+
+        if (ngx_handle_read_event(rev, 0) != NGX_OK) {
+            ngx_http_close_connection(c);
+            return;
+        }
+
+        /*
+         * We are trying to not hold c->buffer's memory for an idle connection.
+         */
+
+        if (ngx_pfree(c->pool, b->start) == NGX_OK) {
+            b->start = NULL;
+        }
+
+        return;
+    }
+    //吃屎了，退出
+    if (n == NGX_ERROR) {
+        ngx_http_close_connection(c);
+        return;
+    }
+    //返回0，断链
+    if (n == 0) {
+        ngx_log_error(NGX_LOG_INFO, c->log, 0,
+                      "client closed connection");
+        ngx_http_close_connection(c);
+        return;
+    }
