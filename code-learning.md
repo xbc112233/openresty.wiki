@@ -227,10 +227,14 @@ ngx_event_process_init，把每个监听的socket注册上accept回调ngx_event_
 
 ### 10. SO_LINGER选项
 SO_LINGER选项用来改变此缺省设置。使用如下结构：
-   struct linger {
-        int l_onoff; /* 0 = off, nozero = on */
-     int l_linger; /* linger time */
-   };
+
+
+        struct linger {
+           int l_onoff; /* 0 = off, nozero = on */
+            int l_linger; /* linger time */
+       };
+
+
 有下列三种情况：
 1）设置 l_onoff为0，则该选项关闭，l_linger的值被忽略，等于内核缺省情况，close调用会立即返回给调用者，如果可能将会传输任何未发送的数据；
  
