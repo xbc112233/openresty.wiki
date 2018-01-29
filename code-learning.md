@@ -259,5 +259,6 @@ RST有三种条件可以产生：
 
 3）TCP接收了一个根本不存在的连接上的分节
 
+可以用SO_LINGER宏模拟accept之前客户端发RST给服务器的这种边界情况，这种情况下，服务器对于NGX_ECONNABORTED错误，应该直接忽略，继续accpet，而不是退出
 
  
