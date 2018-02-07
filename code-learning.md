@@ -261,4 +261,7 @@ RST有三种条件可以产生：
 
 可以用SO_LINGER宏模拟accept之前客户端发RST给服务器的这种边界情况，这种情况下，服务器对于NGX_ECONNABORTED错误，应该直接忽略，继续accpet，而不是退出
 
+### 11. TCP的ack确认
+数据包有一个seq_num,还有数据len，next_seq=seq_num+len,所以接收方会根据收到的每一个TCP包，
+知道下一个要收包的序号（relative seq number），如果发现来包不是预计的序号，就触发乱序和重传
  
