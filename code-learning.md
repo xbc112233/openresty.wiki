@@ -353,5 +353,8 @@ c. worker进程在刚拉起的时候，ngx_worker_process_init里面就把每个
         /* fatal */
         exit(2);
     }
-	ngx_channel_handler里面，一直调用ngx_read_channel来监听收到的信号，然后改变对应全局变量的值，作用到ngx_worker_process_cycle的死循环里
+	ngx_channel_handler里面，一直调用ngx_read_channel来监听收到的信号，然后改变对应全局变量的值，作用到ngx_worker_process_cycle的死循环里。
+
+### 14.nginx的内存池
+ngx_palloc相对ngx_pnalloc，其会将申请的内存大小向上扩增到NGX_ALIGNMENT的倍数，以方便内存对齐，减少内存访问次数
  
