@@ -282,6 +282,8 @@ a. 首先接受到一个NGX_RECONFIGURE_SIGNAL信号，在ngx_signal_handler处�
             ngx_reconfigure = 1; //主要是父进程或者对应的reload进程设置这个
             action = ", reconfiguring";
             break;
+
+
 b. 父进程ngx_master_process_cycle发现ngx_reconfigure变为1，则启动N个worker进程，并用ngx_signal_worker_processes给当前的worker发NGX_SHUTDOWN_SIGNAL
 信号：
         //reload，重新读配置
@@ -344,7 +346,9 @@ b. 父进程ngx_master_process_cycle发现ngx_reconfigure变为1，则启动N个
                 ngx_close_idle_connections(cycle);
             }
         }	
-		
+	
+
+	
 c. worker进程在刚拉起的时候，ngx_worker_process_init里面就把每个channel的fd，加入epoll，监听是否有父进程发来的信号
     if (ngx_add_channel_event(cycle, ngx_channel, NGX_READ_EVENT,
                               ngx_channel_handler)
@@ -357,4 +361,6 @@ c. worker进程在刚拉起的时候，ngx_worker_process_init里面就把每个
 
 ### 14.nginx的内存池
 ngx_palloc相对ngx_pnalloc，其会将申请的内存大小向上扩增到NGX_ALIGNMENT的倍数，以方便内存对齐，减少内存访问次数
+
+
  
