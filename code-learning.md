@@ -368,4 +368,19 @@ ngx_palloc相对ngx_pnalloc，其会将申请的内存大小向上扩增到NGX_A
 如果一个 TCP 连接的一端启用了 Nagle‘s Algorithm（未开启TCP_NODELAY），而另一端启用了 TCP Delayed Ack（未开启TCP_QUICKACK），而发送的数据包又比较小，则可能会出现这样的情况：
 发送端在等待接收端对上一个packet 的 Ack 才发送当前的 packet，而接收端则正好延迟了此 Ack 的发送，那么这个正要被发送的 packet 就会同样被延迟。
 nginx里面，长连接时间的是NODELAY，但是短连接没有
+
+### 16.nginx的子进程core以后如何自动拉起
+
+(1) ngx_signal_handler里注册了SIGCHLD信号，子进程挂了父进程拿到SIGCHLD信号，把ngx_reap搞成1
+        case SIGCHLD:
+            ngx_reap = 1;
+            break;
+(2) 父进程的大循环里面如下
+        if (ngx_reap) {
+            ngx_reap = 0;
+            ngx_log_debug0(NGX_LOG_DEBUG_EVENT, cycle->log, 0, "reap children");
+            //ngx_reap_children才是真正拉起新的子进程的函数
+            live = ngx_reap_children(cycle);
+        }
+
  
