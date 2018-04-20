@@ -375,6 +375,8 @@ nginx里面，长连接时间的是NODELAY，但是短连接没有
         case SIGCHLD:
             ngx_reap = 1;
             break;
+
+
 (2) 父进程的大循环里面如下
         if (ngx_reap) {
             ngx_reap = 0;
