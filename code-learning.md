@@ -575,4 +575,5 @@ c. 由接收方控制，将一包数据按结构字段，人为控制分多次�
         close (sfd);
         return EXIT_SUCCESS;
     }
-
+ ### 18.关于epoll的in事件和out事件
+https://cloud.tencent.com/developer/article/1481046
