@@ -577,3 +577,60 @@ c. 由接收方控制，将一包数据按结构字段，人为控制分多次�
     }
  ### 18.关于epoll的in事件和out事件
 https://cloud.tencent.com/developer/article/1481046
+ ### 19.关于derived-class-template特性
+	#include <iostream>
+	using namespace std;
+
+	class Message
+	{
+	public:
+		virtual void SetMsg() = 0;
+	};
+
+	class QueryMessage : public Message
+	{
+	public:
+		virtual void SetMsg()
+		{
+			
+		}
+		int num = 4;
+	};
+
+	class AnwserMessage : public Message
+	{
+	public:
+		virtual void SetMsg()
+		{}
+		int num = 111;
+	};
+
+	class IMessageHandler
+	{
+	public:
+		virtual void HandleMsg(Message *pMsg) = 0;
+	};
+
+	template<typename T> 
+	class MessageHandler : public IMessageHandler
+	{
+	public:
+		virtual void HandleMsg(Message *pMsg)
+		{
+			T *p = dynamic_cast<T*>(pMsg);
+			_ASSERT(p != NULL);
+			MsgCallback(p);
+		}
+		void MsgCallback(T *pMsg)
+		{
+			cout << pMsg->num << endl;
+		}
+	};
+        
+        主函数调用
+        MessageHandler<AnwserMessage> ansMsgHandler;
+	MessageHandler<QueryMessage> queMsgHandler;
+	AnwserMessage *pAnsMsg = new AnwserMessage();
+	QueryMessage *pQueMsg = new QueryMessage();
+	ansMsgHandler.HandleMsg(pAnsMsg);
+	queMsgHandler.HandleMsg(pQueMsg);
