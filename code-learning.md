@@ -1,10 +1,39 @@
 ##  TCP/UDP相关
 ### 1 MTU和MSS的语义
-MTU： Maximum Transmit Unit，最大传输单元，即物理接口（数据链路层）提供给其上层（通常是IP层）最大一次传输数据的大小；以普遍使用的以太网接口为例，缺省MTU=1500 Byte，这是以太网接口对IP层的约束，如果IP层有<=1500 byte 需要发送，只需要一个IP包就可以完成发送任务；如果IP层有> 1500 byte 数据需要发送，需要分片才能完成发送，这些分片有一个共同点，即IP Header ID相同。
+MTU： Maximum Transmit Unit，最大传输单元，数据链路层控制，即物理接口（数据链路层）提供给其上层（通常是IP层）最大一次传输数据的大小；以普遍使用的以太网接口为例，缺省MTU=1500 Byte，这是以太网接口对IP层的约束，如果IP层有<=1500 byte 需要发送，只需要一个IP包就可以完成发送任务；如果IP层有> 1500 byte 数据需要发送，需要分片才能完成发送，这些分片有一个共同点，即IP Header ID相同。
 
-MSS：Maximum Segment Size ，TCP提交给IP层最大分段大小，不包含TCP Header和 TCP Option，只包含TCP Payload ，MSS是TCP用来限制application层最大的发送字节数。如果底层物理接口MTU= 1500 byte，则 MSS = 1500- 20(IP Header) -20 (TCP Header) = 1460 byte，如果application 有2000 byte发送，需要两个segment才可以完成发送，第一个TCP segment = 1460，第二个TCP segment = 540。
+MSS：Maximum Segment Size ，传输层设置，TCP提交给IP层最大分段大小，不包含TCP Header和 TCP Option，只包含TCP Payload ，MSS是TCP用来限制application层最大的发送字节数。如果底层物理接口MTU= 1500 byte，则 MSS = 1500- 20(IP Header) -20 (TCP Header) = 1460 byte，如果application 有2000 byte发送，需要两个segment才可以完成发送，第一个TCP segment = 1460，第二个TCP segment = 540。
 
 MTU = MSS + IP_HEADER + TCP_HEADER
+
+### 2 TCP四次分手状态
+客户端：
+a. 调用close，进入FIN_WAIT_1， 发送FIN给server
+b. 收到服务器的ack后进入FIN_WAIT_2
+c. 接受服务器调用close后发送的FIN，进入TIME_WAIT，然后发送此FIN的ack
+
+服务端：
+a. 收到客户端发送的FIN后进入CLOSE_WAIT，发送一个ack给客户端，此时代码并未调用close
+b. 本机调用close后，发送一个FIN给客户端，状态进入LAST_ACK，即等待接受客户端的TIME_WAIT状态下发出的ack
+c. 收到TIME_WAIT客户端发出的ack，进入CLOSED
+
+### 3 TCP同时打开和关闭
+#### 同时打开
+对于同时打开，他们仅仅建立一条连接，状态转移和一般的三次握手略有不同，逻辑如下
+第一步：两边同时发SYN给对方,A和B都进入SYN_SENT状态
+A --SYN_A--> B, B--SYN_B--> A
+第二步：B用SYN_B和ACK_A+1回应A， A用SYN_A和ACK_B+1回应B，同时进入ESTB阶段
+B -->SYN_B, ACK_A+1 --> A, A --SYN_A,ACK_B+1-->B
+综上，同时打开是没有第三次ack的，TCP协议设计此处边界的时候，保留了同时连接的能力，用各自的SYN回应对方的SYN，4次信令
+
+#### 同时关闭
+第一步：两边同时调用close函数发FIN给对方,A和B都进入FIN_WAIT1状态
+A --FIN_A--> B, B--FIN_B--> A
+第二步：A和B都收到对方法的FIN，同时进入CLOSING状态
+第三步：A和B都收到对方发的ack，都进入TIME_WAIT
+B -->ACK_A+1 --> A, A --ACK_B+1-->B
+
+
 
 
 ##  nginx源码
