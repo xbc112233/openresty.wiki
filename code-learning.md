@@ -1,3 +1,35 @@
+## openresty-lua动态配置代码框架
+### 1 loadmodule和processmodule基建
+```
+--主函数
+--识别uri，并设置domain,app,stream,tartet,suffix等信息,配置项是
+section_identify.process(dconf) 
+local ctx = init_ctx(conf)
+
+--鉴权
+section_auth.process(conf, ctx)
+
+--分发处理
+section_dispatch.process(conf, ctx)
+
+--选择调用链运行
+function _M.chain_process(dirpath, conf, ctx)
+    for i=1, #(loadmodule.module_list[dirpath]) do  
+        local module_name = loadmodule.module_list[dirpath][i];
+        local mdl  = require (dirpath .. "/" .. module_name);      
+        mdl.process(conf, ctx);                  
+    end
+end
+--分发模块调用链入口
+function _M.process(conf, ctx)
+    local name = "location_gw/section_dispatch"
+    return processmodule.chain_process(name, conf, ctx)
+end
+```
+对于section_dispatch或者section_auth，每个文件夹下按顺序写入对于的lua脚本即可顺序执行
+### 2 location_api设计
+
+
 ##  TCP/UDP相关
 ### 1 MTU和MSS的语义
 MTU： Maximum Transmit Unit，最大传输单元，数据链路层控制，即物理接口（数据链路层）提供给其上层（通常是IP层）最大一次传输数据的大小；以普遍使用的以太网接口为例，缺省MTU=1500 Byte，这是以太网接口对IP层的约束，如果IP层有<=1500 byte 需要发送，只需要一个IP包就可以完成发送任务；如果IP层有> 1500 byte 数据需要发送，需要分片才能完成发送，这些分片有一个共同点，即IP Header ID相同。
