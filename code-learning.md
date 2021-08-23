@@ -27,8 +27,26 @@ function _M.process(conf, ctx)
 end
 ```
 对于section_dispatch或者section_auth，每个文件夹下按顺序写入对于的lua脚本即可顺序执行
-### 2 location_api设计
+针对所有请求，location到根目录，然后走gw_main, 构造子请求到各个location，子请求的api有ngx.exec和ngx.location.capture，具体区别如下:
 
+1. ngx.exec不构造HTTP协议，代码里匹配到对应的location_name直接走ngx_http_core_run_phases
+
+2. capture要构造http协议，但因为是本地disk_file配置，所以没有进程间通信，一定是本worker命中，另外支持并发多个子请求，子请求和父请求直接的ngx.var也是共享的
+### 2 location_api设计
+所有lua的module用如下代码串起来，即文件夹location_api/下编写N个子模块的入口，每个子模块的入口再新建文件夹，以此类推
+```
+local op = ngx.var.uri --string.match(ngx.var.uri, "/([^/]+)")
+local name = api_list[op]
+if name == nil then
+    ngx.log(ngx.ERR, "err uri, lock process module op: ", op)
+    ngx.exit(503)
+else
+    local base = "location_api."
+    ngx.log(ngx.DEBUG, "process module:", base .. name)
+    local module = require(base .. name)
+    module.process()
+end
+```
 
 ##  TCP/UDP相关
 ### 1 MTU和MSS的语义
