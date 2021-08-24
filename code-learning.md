@@ -160,6 +160,11 @@ sshresh的最小值一定是2个报文段，因为cwnd的最小值是1个报文�
 
 
 ##  nginx源码
+### reload后相关操作
+#### 共享内存相关
+1. 如果共享内存有锁，则父进程通过signal注册的函数，如果是SIGCHILD信号，则进入ngx_process_get_status，调用ngx_shmtx_force_unlock强制解锁
+2. 如果共享内存配置项有更改，如名称或者大小，则释放原来的共享内存，新建一个，详细代码参见ngx_init_cycle, 操作old_cycle
+
 ### 1 支持resueport后的代码逻辑
 #### 1.1 ngx_event_process_init是在worker进程fork出来以后，走到的epoll初始化，这里面有几个地方比较关键，代码：
 	/*
