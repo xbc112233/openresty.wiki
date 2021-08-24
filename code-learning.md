@@ -1,4 +1,25 @@
 ## openresty-lua动态配置代码框架
+### 配置结构入口
+var_location_gw.conf， 这个里面设置的都是ngx.var相关自定义参数, 在url的根路径include，配置如下，其中include的配置命令实现函数是ngx_conf_include，主要功能就是解析include对于的conf文件，把对应的遍历设置到cf里
+```
+location / {
+    include /usr/local/openresty/nginx/conf/gw_normal_custom_header.conf;
+    include /usr/local/openresty/nginx/conf/var_location_gw.conf;
+    rewrite_by_lua_file "../luascript/location_gw/gw_main.lua";
+    log_by_lua_file     "../luascript/location_gw/section_end.lua";
+    access_by_lua_block {
+    }
+
+    content_by_lua_block {
+        local log   = require "util.log"
+        ngx.log(ngx.INFO, log.content("access", "not support uri:", ngx.var.uri))
+        ngx.exit(403)
+    }
+
+    access_log logs/uni_access.log uni_main;
+    #access_log logs/access.log main;
+}
+```
 ### 1 loadmodule和processmodule基建
 ```
 --主函数
