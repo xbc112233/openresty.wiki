@@ -160,6 +160,25 @@ sshresh的最小值一定是2个报文段，因为cwnd的最小值是1个报文�
 
 
 ##  nginx源码
+### openresty的变量注册机制
+```
+struct ngx_http_variable_s {
+    ngx_str_t                     name;   /* must be first to build the hash */
+    ngx_http_set_variable_pt      set_handler;
+    ngx_http_get_variable_pt      get_handler;
+    uintptr_t                     data;
+    ngx_uint_t                    flags;
+    ngx_uint_t                    index;
+};
+```
+以http的limit_rate为例，假设在lua代码里用ngx.var.limit_rate变量赋值，则对应C代码里的set_handler和get_handler如下变量注册代码
+```
+    { ngx_string("limit_rate"), ngx_http_variable_request_set_size,
+      ngx_http_variable_request_get_size,
+      offsetof(ngx_http_request_t, limit_rate),
+      NGX_HTTP_VAR_CHANGEABLE|NGX_HTTP_VAR_NOCACHEABLE, 0 },
+```
+所以当lua用ngx.var.limit_rate获取或者设置时，调用的都是对于的set_handler和get_handler
 ### reload后相关操作
 #### 共享内存相关
 1. 如果共享内存有锁，则父进程通过signal注册的函数，如果是SIGCHILD信号，则进入ngx_process_get_status，调用ngx_shmtx_force_unlock强制解锁
