@@ -1,3 +1,7 @@
+## 操作系统相关知识
+### 内存相关
+
+
 ## openresty-lua动态配置代码框架
 ### 配置结构入口
 var_location_gw.conf， 这个里面设置的都是ngx.var相关自定义参数, 在url的根路径include，配置如下，其中include的配置命令实现函数是ngx_conf_include，主要功能就是解析include对于的conf文件，把对应的遍历设置到cf里
