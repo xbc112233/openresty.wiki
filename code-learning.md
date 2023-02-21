@@ -463,19 +463,19 @@ RST有三种条件可以产生：
 调用fork后，子进程会复制父进程的进程信息，如文件描述符，这样fd[0], fd[1]在子进程中有同样的一个拷贝，他们的引用都为2，也就是两个进程在使用他们。而实际上父进程只使用fd[1]，子进程只使用fd[0]，这样如果父进程不想使用fd[1]了，调用close()来关闭fd[1]，这是不成功的，因为这样只是将fd[1]的引用减少到1，fd[1]没有被系统回收，仍然在子进程中有效，所以必须父进程close(fd[0]);子进程close(fd[1])
 
 ### 13.nginx的reload原理
-reload信号的定义
+    //reload信号的定义
     { ngx_signal_value(NGX_RECONFIGURE_SIGNAL),
       "SIG" ngx_value(NGX_RECONFIGURE_SIGNAL),
       "reload",
       ngx_signal_handler },
-a. 首先接受到一个NGX_RECONFIGURE_SIGNAL信号，在ngx_signal_handler处理
+    //a. 首先接受到一个NGX_RECONFIGURE_SIGNAL信号，在ngx_signal_handler处理
         case ngx_signal_value(NGX_RECONFIGURE_SIGNAL):
             ngx_reconfigure = 1; //主要是父进程或者对应的reload进程设置这个
             action = ", reconfiguring";
             break;
 
 
-b. 父进程ngx_master_process_cycle发现ngx_reconfigure变为1，则启动N个worker进程，并用ngx_signal_worker_processes给当前的worker发NGX_SHUTDOWN_SIGNAL
+    //b. 父进程ngx_master_process_cycle发现ngx_reconfigure变为1，则启动N个worker进程，并用ngx_signal_worker_processes给当前的worker发NGX_SHUTDOWN_SIGNAL
 信号：
         //reload，重新读配置
         if (ngx_reconfigure) {
@@ -561,13 +561,13 @@ nginx里面，长连接时间的是NODELAY，但是短连接没有
 
 ### 16.nginx的子进程core以后如何自动拉起
 
-(1) ngx_signal_handler里注册了SIGCHLD信号，子进程挂了父进程拿到SIGCHLD信号，把ngx_reap搞成1
+    //(1) ngx_signal_handler里注册了SIGCHLD信号，子进程挂了父进程拿到SIGCHLD信号，把ngx_reap搞成1
         case SIGCHLD:
             ngx_reap = 1;
             break;
 
 
-(2) 父进程的大循环里面如下
+    //(2) 父进程的大循环里面如下
         if (ngx_reap) {
             ngx_reap = 0;
             ngx_log_debug0(NGX_LOG_DEBUG_EVENT, cycle->log, 0, "reap children");
