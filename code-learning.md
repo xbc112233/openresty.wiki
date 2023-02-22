@@ -2,6 +2,28 @@
 ### 内存相关
 
 ## nginx代码精髓
+### ngx_rtmp数据发送事件
+```
+ngx_chain_t *
+ngx_writev_chain(ngx_connection_t *c, ngx_chain_t *in, off_t limit)
+
+ngx_os_io_t ngx_os_io = {
+    ngx_unix_recv,
+    ngx_readv_chain,
+    ngx_udp_unix_recv,
+    ngx_unix_send,
+    ngx_udp_unix_send,
+    ngx_writev_chain,
+    0
+};
+void
+ngx_event_accept(ngx_event_t *ev) {
+...
+        c->recv_chain = ngx_recv_chain;
+        c->send_chain = ngx_send_chain;
+...
+}
+```
 ### tcp_nodelay和tcp_nopush在直播数据发送的逻辑
 ```
 if (c->tcp_nopush == NGX_TCP_NOPUSH_UNSET || c->tcp_nopush == NGX_TCP_NOPUSH_DISABLED) {
