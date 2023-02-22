@@ -1,6 +1,52 @@
 ## 操作系统相关知识
 ### 内存相关
 
+## nginx代码精髓
+### tcp_nodelay和tcp_nopush在直播数据发送的逻辑
+```
+if (c->tcp_nopush == NGX_TCP_NOPUSH_UNSET || c->tcp_nopush == NGX_TCP_NOPUSH_DISABLED) {
+
+        if (c->tcp_nodelay == NGX_TCP_NODELAY_SET) {
+
+            tcp_nodelay = 0;
+
+            if (setsockopt(c->fd, IPPROTO_TCP, TCP_NODELAY, (const void *)&tcp_nodelay, 
+                sizeof(int)) == -1)
+            {
+                err = ngx_socket_errno;
+                if (err != NGX_EINTR) {
+                    wev->error = 1;
+                    ngx_connection_error(c, err, "setsockopt(TCP_NODELAY) failed");
+
+                    return;
+                }
+
+            } else {
+                c->tcp_nodelay = NGX_TCP_NODELAY_UNSET;
+
+                ngx_log_error(NGX_LOG_INFO, s->connection->log, 0, "unset tcp_nodelay!");
+            }
+        }
+
+        if (c->tcp_nodelay == NGX_TCP_NODELAY_UNSET) {
+    
+            if (ngx_tcp_nopush(c->fd) == NGX_ERROR) {
+                err = ngx_socket_errno;
+
+                if (err != NGX_EINTR) {
+                    wev->error = 1;
+                    ngx_connection_error(c, err, ngx_tcp_nopush_n " failed");
+
+                    return;
+                }
+
+            } else {
+                c->tcp_nopush = NGX_TCP_NODELAY_SET;
+                ngx_log_error(NGX_LOG_INFO, s->connection->log, 0, "tcp_nopush set!");
+            }
+        }
+    }
+```
 
 ## openresty-lua动态配置代码框架
 ### 配置结构入口
