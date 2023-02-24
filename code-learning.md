@@ -2,6 +2,36 @@
 ### 内存相关
 
 ## nginx代码精髓
+### TCP_DEFER_ACCEPT在nginx里的作用
+1. 而当正确的设置了TCP_DEFER_ACCEPT选项之后，server端会在接收到最后一个ack之后，并不进入establish状态，而只是将这个socket标记为acked，然后丢掉这个ack。此时server端这个socket还是处于syn_recved，然后接下来就是等待client发送数据， 而由于这个socket还是处于syn_recved,因此此时就会被syn_ack定时器所控制，对syn ack进行重传
+2. 在ngx_http_init_connection中就将接收到的事件放到posted队列中等待线程的处理。而在未设置deferred 选项时，这个操作是要我们在将接收到的连接epoll_ctl（ADD）之后再epoll_wait探测到EPOLLIN事件时才做这个处理的，从这里看我们就减少了一次epoll_wait该事件的过程，而且等到有数据时才accept，那么和未设置defered选项时相比减少了accept到有数据之间这段事件服务器维护的一条连接。
+```
+void
+ngx_http_init_connection(ngx_connection_t *c)
+{
+    ......
+    if (rev->ready) {
+        /* the deferred accept(), rtsig, aio, iocp */
+        if (ngx_use_accept_mutex) {
+            ngx_post_event(rev, &ngx_posted_events);
+            return;
+        }
+    ......
+}
+
+void
+ngx_http_init_connection(ngx_connection_t *c)
+{
+    ......
+    if (rev->ready) {
+        /* the deferred accept(), rtsig, aio, iocp */
+        if (ngx_use_accept_mutex) {
+            ngx_post_event(rev, &ngx_posted_events);
+            return;
+        }
+    ......
+}
+```
 ### writev,write,pwrite
 ```
 #include <unistd.h>
