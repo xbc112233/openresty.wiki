@@ -2,6 +2,21 @@
 ### 内存相关
 
 ## nginx代码精髓
+### writev,write,pwrite
+```
+#include <unistd.h>
+ssize_t write(int fildes, const void *buf, size_t nbyte);
+ssize_t pwrite(int fildes, const void *buf, size_t nbyte, off_t offset);
+
+#include <sys/uio.h>
+ssize_t writev(int fd, const struct iovec *iov, int iovcnt);
+ssize_t pwritev(int fd, const struct iovec *iov, int iovcnt, off_t offset);
+```
+1. pwrite() 会直接跳转到 offset 处，然后继续读取 nbyte 个字节，不过这不会影响到原文件的偏移量。这对于多线程的读写会比较友好，此时不会相互影响读写文件时的 offset 。
+2. write() 用来写入连续数据块，而 writev 会写入分散的数据块，当然，两个函数的最终结果都是将内容写入连续的空间。
+3. 对于 write() 函数来说很简单，而 writev() 返回的是字节数，但是入参却是 iovec ，也就意味着此时需要重新计算 iovec 了，包括了写入的数据可能会在某个 iovec 的中间位置。
+4. 最为高效的方法是预先分配好连续的内存空间，然后直接通过 write()函数写入。
+
 ### ngx_rtmp数据发送事件
 ```
 ngx_chain_t *
